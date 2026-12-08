@@ -5,7 +5,7 @@
 int main() {
     const int screenWidth = 800;
     const int screenHeight = 450;
-    
+
     InitWindow(screenWidth, screenHeight, "Teste Raylib 3D");
     int cameraMode = CAMERA_FIRST_PERSON;
     
@@ -20,23 +20,52 @@ int main() {
         colors[i] = (Color){ (unsigned char)GetRandomValue(20, 255), (unsigned char)GetRandomValue(10, 55), 30, 255 };
     }
 
-    DisableCursor();
     
-    SetTargetFPS(60);
 
     Camera3D camera = {0};
-    camera.position = (Vector3){ 0.0f, 10.0f, 10.0f };
+    camera.position = (Vector3){ 0.0f, 1.0f, 10.0f };
     camera.target = (Vector3){ 0.0f, 0.0f, 0.f };
     camera.up = (Vector3){ 0.0f, 1.0f, 0.f };
     camera.fovy = 45.0f;
     camera.projection = CAMERA_PERSPECTIVE;
     cameraMode = CAMERA_FIRST_PERSON;
 
+    float playerHeight = 2.0f;      // Altura dos olhos do jogador (nível do chão)
+    float velocityY = 0.0f;         // Velocidade vertical atual
+    float gravity = -25.0f;         // Força da gravidade (negativa para puxar para baixo)
+    float jumpForce = 10.0f;        // Impulso inicial do pulo
+    bool isGrounded = true;         // Verifica se está tocando o chão
+
     Vector3 cubePosition = { 0.0f, 0.0f, 0.0f };
+
+    DisableCursor();
+    SetTargetFPS(100);
     while (!WindowShouldClose()) {
+        float deltaTime = GetFrameTime();
         
         UpdateCamera(&camera, cameraMode);
-        
+        if (IsKeyDown(KEY_SPACE) && isGrounded) {
+            velocityY = jumpForce;
+            isGrounded = false;
+        }
+
+        if(!isGrounded){
+            velocityY += gravity * deltaTime;
+            float deltaY = velocityY * deltaTime;
+
+            camera.position.y += deltaY;
+            camera.target.y += deltaY;
+        }
+
+        if (camera.position.y <= playerHeight) {
+            float diff = playerHeight - camera.position.y;
+            camera.position.y = playerHeight;
+            camera.target.y += diff; // Ajusta o alvo exatamente na mesma proporção
+            
+            velocityY = 0.0f;
+            isGrounded = true;
+        }
+
         BeginDrawing();
             ClearBackground(RAYWHITE);
             BeginMode3D(camera);
